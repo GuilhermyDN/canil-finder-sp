@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; width: 360px; background: #fff; color: #1a1a1a; }
+
+  .header { padding: 14px 16px 10px; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; justify-content: space-between; }
+  .header h1 { font-size: 15px; font-weight: 600; }
+  .header p { font-size: 11px; color: #999; }
+  .ig-status { font-size: 11px; padding: 3px 8px; border-radius: 999px; }
+  .ig-status.ok { background: #d1fae5; color: #065f46; }
+  .ig-status.err { background: #fee2e2; color: #991b1b; }
+
+  .section { padding: 10px 16px; border-bottom: 1px solid #f0f0f0; }
+  .section-label { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 7px; }
+
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; }
+  .tag { padding: 4px 10px; border-radius: 999px; border: 1px solid #ddd; font-size: 12px; color: #444; background: #fff; cursor: pointer; user-select: none; transition: all .15s; }
+  .tag.on { background: #ede9fe; border-color: #a78bfa; color: #4c1d95; }
+  .tag.local { border-style: dashed; }
+  .tag.local.on { background: #d1fae5; border-color: #34d399; color: #064e3b; border-style: dashed; }
+
+  textarea { width: 100%; font-size: 12px; line-height: 1.5; padding: 8px 10px; border: 1px solid #ddd; border-radius: 8px; resize: vertical; min-height: 75px; font-family: inherit; color: #1a1a1a; }
+  textarea:focus { outline: none; border-color: #a78bfa; }
+  .hint { font-size: 11px; color: #999; margin-top: 5px; display: flex; align-items: center; gap: 4px; }
+  .hint-dot { width: 7px; height: 7px; border-radius: 50%; background: #34d399; flex-shrink: 0; }
+
+  .btn-run { width: 100%; padding: 10px; border-radius: 8px; border: none; background: #4c1d95; color: #ede9fe; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .btn-run:hover { background: #3b0764; }
+  .btn-run:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-need-ig { width: 100%; padding: 10px; border-radius: 8px; border: none; background: #e0e7ff; color: #3730a3; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .btn-need-ig:hover { background: #c7d2fe; }
+
+  .status { font-size: 12px; color: #888; text-align: center; margin-top: 7px; min-height: 16px; }
+  .spinner { display: inline-block; width: 11px; height: 11px; border: 2px solid #c4b5fd; border-top-color: #4c1d95; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: middle; margin-right: 4px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .summary { padding: 7px 16px; font-size: 12px; color: #888; background: #fafafa; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f0f0f0; }
+  .summary strong { color: #1a1a1a; }
+  .copy-all { font-size: 12px; color: #4c1d95; background: none; border: none; cursor: pointer; font-weight: 500; }
+  .copy-all:hover { text-decoration: underline; }
+
+  .tabs { display: flex; gap: 4px; padding: 8px 16px 0; }
+  .tab { padding: 4px 11px; border-radius: 999px; font-size: 12px; border: 1px solid #ddd; cursor: pointer; background: #fff; color: #666; transition: all .15s; }
+  .tab.active { background: #4c1d95; color: #ede9fe; border-color: #4c1d95; }
+
+  .results { max-height: 280px; overflow-y: auto; }
+  .result-card { padding: 9px 16px; border-bottom: 1px solid #f5f5f5; display: flex; align-items: center; gap: 10px; }
+  .result-card.nearby { border-left: 3px solid #34d399; }
+  .result-info { flex: 1; min-width: 0; }
+  .result-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .result-handle { font-size: 11px; color: #888; }
+  .result-meta { font-size: 11px; color: #aaa; margin-top: 1px; }
+  .badges { display: flex; gap: 3px; margin-top: 3px; flex-wrap: wrap; }
+  .badge { padding: 2px 6px; border-radius: 999px; font-size: 10px; font-weight: 600; }
+  .b-near { background: #d1fae5; color: #065f46; }
+  .b-high { background: #dcfce7; color: #14532d; }
+  .b-mid { background: #fef9c3; color: #713f12; }
+  .b-ver { background: #e0e7ff; color: #3730a3; }
+  .open-btn { flex-shrink: 0; padding: 6px 10px; border-radius: 7px; border: none; background: #4c1d95; color: #ede9fe; font-size: 12px; font-weight: 500; cursor: pointer; }
+  .open-btn:hover { background: #3b0764; }
+  .open-btn.done { background: #d1fae5; color: #065f46; }
+
+  .empty { padding: 20px 16px; text-align: center; font-size: 13px; color: #aaa; }
+
+  .toast { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); background: #064e3b; color: #a7f3d0; font-size: 12px; padding: 6px 14px; border-radius: 7px; opacity: 0; transition: opacity .2s; pointer-events: none; white-space: nowrap; z-index: 999; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<div class="header">
+  <div>
+    <h1>Canil Finder SP</h1>
+    <p>Pesquisa dentro do Instagram</p>
+  </div>
+  <span class="ig-status" id="igStatus">verificando...</span>
+</div>
+
+<div class="section">
+  <div class="section-label">Mensagem automática</div>
+  <textarea id="msgText">Oi, tudo bem? Vi seu perfil e fiquei curioso — estou pesquisando como criadores de cachorro encontram parceiros para cruzamento e vendem filhotes hoje em dia. Não estou vendendo nada, só quero entender melhor como funciona esse mundo. Você teria 20 minutinhos para conversar essa semana?</textarea>
+  <div class="hint"><span class="hint-dot"></span>Copiada ao clicar em "Abrir"</div>
+</div>
+
+<div class="section">
+  <div class="section-label">Termos gerais</div>
+  <div class="tags" id="tags-geral"></div>
+</div>
+
+<div class="section">
+  <div class="section-label">Zona Oeste / Centro SP</div>
+  <div class="tags" id="tags-local"></div>
+</div>
+
+<div class="section" style="border-bottom:none" id="actionSection">
+  <div id="btnWrap"></div>
+  <div class="status" id="status"></div>
+</div>
+
+<div id="resultsWrap" style="display:none">
+  <div class="summary">
+    <span><strong id="countNear">0</strong> próximos · <strong id="countTotal">0</strong> total</span>
+    <button class="copy-all" id="copyAllBtn">Copiar todos</button>
+  </div>
+  <div class="tabs">
+    <span class="tab active" id="tab-all">Todos</span>
+    <span class="tab" id="tab-near">Próximos</span>
+  </div>
+  <div class="results" id="results"></div>
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>
